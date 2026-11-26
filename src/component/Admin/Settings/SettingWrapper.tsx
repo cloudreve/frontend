@@ -1,5 +1,5 @@
 import { LoadingButton } from "@mui/lab";
-import { Box, Grow, styled } from "@mui/material";
+import { Alert, Box, Grow, styled } from "@mui/material";
 import * as React from "react";
 import { createContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,6 +23,8 @@ export interface SettingContextProps {
   setSettings: (settings: { [key: string]: string }) => void;
   formRef?: React.RefObject<HTMLFormElement>;
 }
+
+type SettingsLoadState = { status: "loading" | "ready" } | { status: "error"; error: unknown };
 
 const SavingFloatContainer = styled(Box)(({ theme }) => ({
   padding: theme.spacing(2),
@@ -86,7 +88,8 @@ const SettingsWrapper = ({ settings, children }: SettingsWrapperProps) => {
   const [modifiedValues, setModifiedValues] = useState<{
     [key: string]: string;
   }>({});
-  const [loading, setLoading] = useState(true);
+  const [loadState, setLoadState] = useState<SettingsLoadState>({ status: "loading" });
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const setSettings = (settings: { [key: string]: string }) => {
     setModifiedValues((prev) => ({ ...prev, ...settings }));
@@ -98,26 +101,41 @@ const SettingsWrapper = ({ settings, children }: SettingsWrapperProps) => {
   }, [modifiedValues, values]);
 
   useEffect(() => {
-    setLoading(true);
+    let active = true;
+    setLoadState({ status: "loading" });
     dispatch(
       getSettings({
         keys: settings,
       }),
     )
       .then((res) => {
+        if (!active) {
+          return;
+        }
         setValues(res);
         setModifiedValues(res);
+        setLoadState({ status: "ready" });
       })
-      .finally(() => {
-        setLoading(false);
+      .catch((error: unknown) => {
+        if (active) {
+          setLoadState({ status: "error", error });
+        }
       });
-  }, [settings]);
+
+    return () => {
+      active = false;
+    };
+  }, [dispatch, settings, loadAttempt]);
 
   const revert = () => {
     setModifiedValues(values);
   };
 
   const submit = () => {
+    if (loadState.status !== "ready" || submitting) {
+      return;
+    }
+
     if (formRef.current) {
       if (!formRef.current.checkValidity()) {
         formRef.current.reportValidity();
@@ -159,10 +177,10 @@ const SettingsWrapper = ({ settings, children }: SettingsWrapperProps) => {
         <CSSTransition
           addEndListener={(node, done) => node.addEventListener("transitionend", done, false)}
           classNames="fade"
-          key={`${loading}`}
+          key={loadState.status}
         >
           <Box sx={{ mt: 3 }}>
-            {loading && (
+            {loadState.status === "loading" && (
               <Box
                 sx={{
                   pt: 20,
@@ -175,7 +193,23 @@ const SettingsWrapper = ({ settings, children }: SettingsWrapperProps) => {
                 <FacebookCircularProgress />
               </Box>
             )}
-            {!loading && (
+            {loadState.status === "error" && (
+              <Alert
+                severity="error"
+                action={
+                  <SecondaryButton
+                    color="inherit"
+                    size="small"
+                    onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+                  >
+                    {t("application:uploader.retry")}
+                  </SecondaryButton>
+                }
+              >
+                {loadState.error instanceof Error ? loadState.error.message : t("common:unknownError")}
+              </Alert>
+            )}
+            {loadState.status === "ready" && (
               <Box>
                 {children}
                 <SavingFloat in={showSaveButton} submitting={submitting} revert={revert} submit={submit} />
