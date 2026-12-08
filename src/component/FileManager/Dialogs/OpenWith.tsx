@@ -24,6 +24,7 @@ import AutoHeight from "../../Common/AutoHeight.tsx";
 import { SecondaryButton } from "../../Common/StyledComponents.tsx";
 import DraggableDialog, { StyledDialogContentText } from "../../Dialogs/DraggableDialog.tsx";
 import Book from "../../Icons/Book.tsx";
+import Cube3D from "../../Icons/Cube3D.tsx";
 import DocumentPDF from "../../Icons/DocumentPDF.tsx";
 import FolderZip from "../../Icons/FolderZip.tsx";
 import Image from "../../Icons/Image.tsx";
@@ -46,6 +47,7 @@ export const ViewerIDWithDefaultIcons = [
   builtInViewers.music,
   builtInViewers.markdown,
   builtInViewers.archive,
+  builtInViewers.model3d,
 ];
 
 export const ViewerIcon = ({ viewer, size = 32, py = 0.5 }: ViewerIconProps) => {
@@ -66,6 +68,8 @@ export const ViewerIcon = ({ viewer, size = 32, py = 0.5 }: ViewerIconProps) => 
           return <MusicNote1 sx={{ width: size, height: size, color: "#651fff" }} />;
         case builtInViewers.archive:
           return <FolderZip sx={{ width: size, height: size, color: "#f9a825" }} />;
+        case builtInViewers.model3d:
+          return <Cube3D sx={{ width: size, height: size, color: "#7e57c2" }} />;
         case builtInViewers.markdown:
           return (
             <Markdown

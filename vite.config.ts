@@ -18,7 +18,16 @@ export default defineConfig({
       injectRegister: "auto",
       manifest: false,
       workbox: {
-        globIgnores: ["**/*leaflet*", "**/*mapbox*", "**/*Leaflet*", "**/*Mapbox*"],
+        globIgnores: [
+          "**/*leaflet*",
+          "**/*mapbox*",
+          "**/*Leaflet*",
+          "**/*Mapbox*",
+          "**/*three*",
+          "**/*ModelCanvas*",
+          "**/*draco*",
+          "**/*basis*",
+        ],
         maximumFileSizeToCacheInBytes: 10000000,
         navigateFallbackDenylist: [/^\/pdfviewer.html/, /^\/api\/(.+)/, /^\/f\/(.+)/, /^\/s\/(.+)/],
       },
@@ -31,6 +40,14 @@ export default defineConfig({
         {
           src: "node_modules/pdfjs-dist/build/*.mjs",
           dest: "assets/pdfjs",
+        },
+        {
+          src: "node_modules/three/examples/jsm/libs/draco/gltf/*",
+          dest: "assets/draco",
+        },
+        {
+          src: "node_modules/three/examples/jsm/libs/basis/basis_transcoder.*",
+          dest: "assets/basis",
         },
       ],
     }),
@@ -97,6 +114,20 @@ export default defineConfig({
             leaflet: ["node_modules/leaflet", "node_modules/react-leaflet"],
             react: ["node_modules/react", "node_modules/react-dom"],
             mapbox: ["node_modules/mapbox-gl"],
+            three: ["node_modules/three/build/"],
+            "three-gltf": ["three/examples/jsm/loaders/GLTFLoader"],
+            "three-draco": ["three/examples/jsm/loaders/DRACOLoader"],
+            "three-ktx2": ["three/examples/jsm/loaders/KTX2Loader"],
+            "three-meshopt": ["three/examples/jsm/libs/meshopt_decoder"],
+            "three-fbx": [
+              "three/examples/jsm/loaders/FBXLoader",
+              "three/examples/jsm/libs/fflate",
+              "three/examples/jsm/curves/NURBS",
+            ],
+            "three-obj": ["three/examples/jsm/loaders/OBJLoader", "three/examples/jsm/loaders/MTLLoader"],
+            "three-stl": ["three/examples/jsm/loaders/STLLoader"],
+            "three-ply": ["three/examples/jsm/loaders/PLYLoader"],
+            "three-tga": ["three/examples/jsm/loaders/TGALoader"],
           };
 
           // https://github.com/vitejs/vite/issues/5189#issuecomment-2175410148

@@ -248,6 +248,7 @@ export interface GlobalStateSlice {
   musicPlayer?: MusicPlayerState;
   excalidrawViewer?: GeneralViewerState;
   archiveViewer?: GeneralViewerState;
+  modelViewer?: GeneralViewerState;
 
   // Viewer selector
   viewerSelector?: ViewerSelectorState;
@@ -425,6 +426,7 @@ export const globalStateSlice = createSlice({
       state.epubViewer = undefined;
       state.excalidrawViewer = undefined;
       state.archiveViewer = undefined;
+      state.modelViewer = undefined;
     },
     setExtractArchiveDialog: (
       state,
@@ -610,6 +612,12 @@ export const globalStateSlice = createSlice({
     },
     closeArchiveViewer: (state) => {
       state.archiveViewer && (state.archiveViewer.open = false);
+    },
+    setModelViewer: (state, action: PayloadAction<GeneralViewerState>) => {
+      state.modelViewer = action.payload;
+    },
+    closeModelViewer: (state) => {
+      state.modelViewer && (state.modelViewer.open = false);
     },
     addShareInfo: (state, action: PayloadAction<{ info: Share; id: string }>) => {
       state.shareInfo[action.payload.id] = action.payload.info;
@@ -937,6 +945,8 @@ export const {
   setSearchPopup,
   setExcalidrawViewer,
   closeExcalidrawViewer,
+  setModelViewer,
+  closeModelViewer,
   setDirectLinkManagementDialog,
   closeDirectLinkManagementDialog,
   setShareReadmeDetect,

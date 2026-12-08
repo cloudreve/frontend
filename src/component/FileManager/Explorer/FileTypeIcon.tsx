@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { useAppSelector } from "../../../redux/hooks.ts";
 import { fileExtension } from "../../../util";
 import Book from "../../Icons/Book.tsx";
+import Cube3D from "../../Icons/Cube3D.tsx";
 import Document from "../../Icons/Document.tsx";
 import DocumentFlowchart from "../../Icons/DocumentFlowchart.tsx";
 import DocumentPDF from "../../Icons/DocumentPDF.tsx";
@@ -78,6 +79,7 @@ export const builtInIcons: {
   flowchart: DocumentFlowchart,
   whiteboard: Whiteboard,
   markdown: Markdown,
+  model3d: Cube3D,
 };
 
 interface TypeIcon {

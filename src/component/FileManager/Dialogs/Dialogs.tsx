@@ -18,6 +18,7 @@ import ArchivePreview from "../../Viewers/ArchivePreview/ArchivePreview.tsx";
 import CodeViewer from "../../Viewers/CodeViewer/CodeViewer.tsx";
 import DrawIOViewer from "../../Viewers/DrawIO/DrawIOViewer.tsx";
 import MarkdownViewer from "../../Viewers/MarkdownEditor/MarkdownViewer.tsx";
+import ModelViewer from "../../Viewers/ModelViewer/ModelViewer.tsx";
 import VideoViewer from "../../Viewers/Video/VideoViewer.tsx";
 import PdfViewer from "../../Viewers/PdfViewer.tsx";
 import CustomViewer from "../../Viewers/CustomViewer.tsx";
@@ -44,6 +45,7 @@ const Dialogs = () => {
   const excalidrawViewer = useAppSelector((state) => state.globalState.excalidrawViewer);
   const directLinkManagement = useAppSelector((state) => state.globalState.directLinkManagementDialogOpen);
   const archivePreview = useAppSelector((state) => state.globalState.archiveViewer);
+  const modelViewer = useAppSelector((state) => state.globalState.modelViewer);
   const desktopMountSetup = useAppSelector((state) => state.globalState.desktopMountSetupDialogOpen);
 
   return (
@@ -80,6 +82,7 @@ const Dialogs = () => {
       {excalidrawViewer != undefined && <ExcalidrawViewer />}
       {directLinkManagement != undefined && <DirectLinksControl />}
       {archivePreview != undefined && <ArchivePreview />}
+      {modelViewer != undefined && <ModelViewer />}
       {desktopMountSetup != undefined && <DesktopMountSetup />}
     </>
   );
