@@ -11,9 +11,14 @@
     "preview": "vite preview",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "test:markdown": "vitest run --config vitest.config.ts src/component/Viewers/MarkdownEditor",
     "prepare": "husky"
   },
   "dependencies": {
+    "@codemirror/lang-markdown": "^6.2.5",
+    "@codemirror/state": "^6.4.1",
+    "@codemirror/theme-one-dark": "^6.1.2",
+    "@codemirror/view": "^6.26.3",
     "@emotion/react": "^11.11.1",
     "@emotion/styled": "^11.11.0",
     "@excalidraw/excalidraw": "^0.18.0",
@@ -21,7 +26,8 @@
     "@giscus/react": "^3.1.0",
     "@iconify/react": "^6.0.0",
     "@marsidev/react-turnstile": "^1.1.0",
-    "@mdxeditor/editor": "^3.39.0",
+    "@milkdown/crepe": "7.23.0",
+    "@milkdown/kit": "7.23.0",
     "@mui/icons-material": "^6.0.0",
     "@mui/lab": "^6.0.0-beta.30",
     "@mui/material": "^6.4.6",
@@ -36,6 +42,7 @@
     "artplayer-plugin-chapter": "^1.0.0",
     "artplayer-plugin-hls-control": "^1.0.1",
     "axios": "^1.12.2",
+    "codemirror": "^6.0.1",
     "dayjs": "^1.11.10",
     "fuse.js": "^7.0.0",
     "heic-to": "^1.1.14",
@@ -80,6 +87,8 @@
     "react-virtuoso": "^4.10.4",
     "recharts": "^2.15.1",
     "redux": "^5.0.0",
+    "remark-directive": "^4.0.0",
+    "remark-frontmatter": "^5.0.0",
     "streamsaver": "^2.0.6",
     "styled-components": "^6.1.11",
     "timeago-react": "^3.0.6"
@@ -101,6 +110,7 @@
     "eslint-plugin-react-refresh": "^0.4.5",
     "globals": "^16.2.0",
     "husky": "^9.1.7",
+    "jsdom": "^26.1.0",
     "less": "^4.2.0",
     "lint-staged": "^16.1.2",
     "prettier": "3.1.1",
@@ -109,7 +119,8 @@
     "vite": "5.4.6",
     "vite-plugin-mkcert": "^1.17.6",
     "vite-plugin-pwa": "^0.21.1",
-    "vite-plugin-static-copy": "^2.2.0"
+    "vite-plugin-static-copy": "^2.2.0",
+    "vitest": "^3.2.7"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,json,css,scss,md}": [

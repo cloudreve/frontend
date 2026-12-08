@@ -1,56 +1,27 @@
-import {
-  AdmonitionDirectiveDescriptor,
-  BlockTypeSelect,
-  BoldItalicUnderlineToggles,
-  ChangeAdmonitionType,
-  ChangeCodeMirrorLanguage,
-  codeBlockPlugin,
-  CodeMirrorEditor,
-  codeMirrorPlugin,
-  CodeToggle,
-  ConditionalContents,
-  CreateLink,
-  diffSourcePlugin,
-  DiffSourceToggleWrapper,
-  DirectiveNode,
-  directivesPlugin,
-  EditorInFocus,
-  frontmatterPlugin,
-  headingsPlugin,
-  imagePlugin,
-  InsertAdmonition,
-  InsertCodeBlock,
-  InsertFrontmatter,
-  InsertImage,
-  InsertTable,
-  InsertThematicBreak,
-  linkDialogPlugin,
-  linkPlugin,
-  listsPlugin,
-  ListsToggle,
-  markdownShortcutPlugin,
-  MDXEditor,
-  quotePlugin,
-  Separator,
-  ShowSandpackInfo,
-  StrikeThroughSupSubToggles,
-  tablePlugin,
-  thematicBreakPlugin,
-  toolbarPlugin,
-  UndoRedo,
-} from "@mdxeditor/editor";
-import "@mdxeditor/editor/style.css";
-import { Box } from "@mui/material";
-import i18next from "i18next";
-import { useEffect, useState } from "react";
+import type { Crepe } from "@milkdown/crepe";
+import { oneDark } from "@codemirror/theme-one-dark";
+import { setCodeMirrorTheme } from "@milkdown/crepe/feature/code-mirror";
+import "@milkdown/crepe/theme/common/style.css";
+import "@milkdown/crepe/theme/frame.css";
+import { EditorStatus } from "@milkdown/kit/core";
+import { replaceAll } from "@milkdown/kit/utils";
+import { Alert, Box, LinearProgress, ToggleButton, ToggleButtonGroup, Tooltip, alpha, useTheme } from "@mui/material";
+import React, { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { createMarkdownEngine } from "./milkdown.ts";
 import "./editor.css";
+import CodeOutlined from "../../Icons/CodeOutlined.tsx";
+import PanelLeft from "../../Icons/PanelLeft.tsx";
+import TextEditStyle from "../../Icons/TextEditStyle.tsx";
+
+const SourceEditor = lazy(() => import("./SourceEditor.tsx"));
+type MarkdownMode = "rich" | "source" | "split";
 
 export interface MarkdownEditorProps {
   value: string;
   darkMode?: boolean;
-  initialValue: string;
   onChange: (value: string) => void;
+  onDirty?: () => void;
   readOnly?: boolean;
   displayOnly?: boolean;
   onSaveShortcut?: () => void;
@@ -59,210 +30,275 @@ export interface MarkdownEditorProps {
   imageUploadHandler?: ((image: File) => Promise<string>) | null;
 }
 
-function whenInAdmonition(editorInFocus: EditorInFocus | null) {
-  const node = editorInFocus?.rootNode;
-  if (!node || node.getType() !== "directive") {
-    return false;
-  }
-
-  return ["note", "tip", "danger", "info", "caution"].includes((node as DirectiveNode).getMdastNode().name);
+export interface MarkdownEditorHandle {
+  getMarkdown: () => string;
 }
 
-function setEndOfContenteditable(contentEditableElement: HTMLElement) {
-  let range: Range | null;
-  let selection: Selection | null;
-  if (document.createRange) {
-    range = document.createRange(); //Create a range (a range is a like the selection but invisible)
-    range.selectNodeContents(contentEditableElement); //Select the entire contents of the element with the range
-    range.collapse(false); //collapse the range to the end point. false means collapse to end rather than the start
-    selection = window.getSelection(); //get the selection object (allows you to change selection)
-    selection?.removeAllRanges(); //remove any selections already made
-    selection?.addRange(range); //make the range you have just created the visible selection
-  }
-}
+const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>((props, ref) => {
+  const { t, i18n, ready: translationsReady } = useTranslation("markdown_editor", { useSuspense: false });
+  const theme = useTheme();
+  const host = useRef<HTMLDivElement>(null);
+  const engine = useRef<Crepe | null>(null);
+  const latest = useRef(props);
+  latest.current = props;
+  const [mode, setMode] = useState<MarkdownMode>("rich");
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState("");
+  const [sourceValue, setSourceValue] = useState(props.value);
+  const draft = useRef(props.value);
+  const richInput = useRef<string | null>(props.value);
+  const richDirty = useRef(false);
+  const applying = useRef(false);
+  const lastEdit = useRef<"rich" | "source">("source");
+  const pending = useRef<ReturnType<typeof setTimeout>>();
+  const showRich = mode !== "source" || !!props.displayOnly;
+  const showSource = mode !== "rich" && !props.displayOnly;
 
-const MarkdownEditor = (props: MarkdownEditorProps) => {
-  const { t } = useTranslation();
-  const [nsLoaded, setNsLoaded] = useState(false);
+  const cancelPending = () => {
+    clearTimeout(pending.current);
+    pending.current = undefined;
+  };
+  const currentMarkdown = () =>
+    lastEdit.current === "rich" && richDirty.current && engine.current?.editor.status === EditorStatus.Created
+      ? engine.current.getMarkdown()
+      : draft.current;
+  useImperativeHandle(ref, () => ({ getMarkdown: currentMarkdown }));
+
+  const publish = (markdown: string) => {
+    draft.current = markdown;
+    setSourceValue(markdown);
+    if (markdown !== latest.current.value) latest.current.onChange(markdown);
+  };
+  const updateRich = (markdown: string) => {
+    const crepe = engine.current;
+    if (!crepe || crepe.editor.status !== EditorStatus.Created || richInput.current === markdown) return;
+    applying.current = true;
+    try {
+      crepe.editor.action(replaceAll(markdown));
+      richInput.current = markdown;
+      richDirty.current = false;
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure));
+    } finally {
+      applying.current = false;
+    }
+  };
+  const flushSource = () => {
+    if (lastEdit.current !== "source") return;
+    cancelPending();
+    updateRich(draft.current);
+  };
+  const sourceChanged = (markdown: string) => {
+    lastEdit.current = "source";
+    richDirty.current = false;
+    publish(markdown);
+    cancelPending();
+    pending.current = setTimeout(() => {
+      pending.current = undefined;
+      if (lastEdit.current === "source") updateRich(draft.current);
+    }, 200);
+  };
+
   useEffect(() => {
-    i18next.loadNamespaces(["markdown_editor"]).then(() => {
-      setNsLoaded(true);
+    if (!translationsReady || !showRich || !host.current) return;
+    const mount = document.createElement("div");
+    host.current.append(mount);
+    let disposed = false;
+    let initialized = false;
+    richDirty.current = false;
+    setReady(false);
+    setError("");
+    const reportError = (failure: Error) => {
+      if (!disposed) setError(failure.message);
+    };
+    const initial = draft.current;
+    const crepe = createMarkdownEngine(mount, {
+      value: initial,
+      readOnly: !!latest.current.readOnly,
+      displayOnly: !!latest.current.displayOnly,
+      translate: (key, values) => t(key, values),
+      isReadOnly: () => !!latest.current.readOnly,
+      preview: (value) => latest.current.imagePreviewHandler?.(value) ?? Promise.resolve(value),
+      upload: async (file) => {
+        if (!latest.current.imageUploadHandler || latest.current.readOnly) {
+          throw new Error(t("editor.uploadUnavailable", { defaultValue: "Image upload is unavailable" }));
+        }
+        return latest.current.imageUploadHandler(file);
+      },
+      imageSuggestions: () => latest.current.imageAutocompleteSuggestions ?? [],
+      onChange: (markdown) => {
+        if (
+          disposed ||
+          !initialized ||
+          applying.current ||
+          latest.current.readOnly ||
+          lastEdit.current !== "rich" ||
+          !richDirty.current ||
+          markdown === draft.current
+        )
+          return;
+        richInput.current = markdown;
+        publish(markdown);
+      },
+      onDirty: () => {
+        if (disposed || !initialized || applying.current || latest.current.readOnly) return;
+        cancelPending();
+        lastEdit.current = "rich";
+        richDirty.current = true;
+        richInput.current = null;
+        latest.current.onDirty?.();
+      },
+      onError: reportError,
     });
-  }, []);
+    const created = crepe.create();
+    created
+      .then(() => {
+        if (disposed) return;
+        engine.current = crepe;
+        richInput.current = initial;
+        updateRich(draft.current);
+        initialized = true;
+        setReady(true);
+      })
+      .catch((failure: unknown) => reportError(failure instanceof Error ? failure : new Error(String(failure))));
+    return () => {
+      if (lastEdit.current === "rich" && richDirty.current && crepe.editor.status === EditorStatus.Created) {
+        draft.current = crepe.getMarkdown();
+      }
+      disposed = true;
+      cancelPending();
+      engine.current = null;
+      mount.remove();
+      void created
+        .then(
+          () => crepe.destroy(),
+          () => crepe.destroy(),
+        )
+        .catch((failure: unknown) => console.error("Failed to dispose Markdown editor", failure));
+    };
+  }, [showRich, props.displayOnly, translationsReady, i18n.resolvedLanguage]);
+
+  useEffect(() => {
+    if (props.value === draft.current) return;
+    cancelPending();
+    draft.current = props.value;
+    setSourceValue(props.value);
+    lastEdit.current = "source";
+    richDirty.current = false;
+    updateRich(props.value);
+  }, [props.value]);
+
+  useEffect(() => {
+    engine.current?.setReadonly(!!props.readOnly);
+  }, [props.readOnly, ready]);
+
+  useEffect(() => {
+    if (engine.current && ready) {
+      engine.current.editor.action(setCodeMirrorTheme(props.darkMode ? oneDark : []));
+    }
+  }, [props.darkMode, props.displayOnly, ready]);
+
+  useEffect(() => () => cancelPending(), []);
+
+  const changeMode = (next: MarkdownMode) => {
+    const markdown = currentMarkdown();
+    if (!props.readOnly) publish(markdown);
+    else setSourceValue(markdown);
+    flushSource();
+    setError("");
+    setMode(next);
+  };
+
   return (
     <Box
+      className="cloudreve-markdown"
+      data-readonly={!!props.readOnly}
+      data-display-only={!!props.displayOnly}
+      data-theme={props.darkMode ? "dark" : "light"}
+      data-mode={mode}
       sx={{
         display: "flex",
         flexDirection: "column",
-        minHeight: props.displayOnly ? "100%" : "calc(100vh - 200px)",
+        "& .milkdown": {
+          "--crepe-color-background": theme.palette.background.paper,
+          "--crepe-color-on-background": theme.palette.text.primary,
+          "--crepe-color-surface": theme.palette.background.default,
+          "--crepe-color-surface-low": theme.palette.action.hover,
+          "--crepe-color-on-surface": theme.palette.text.primary,
+          "--crepe-color-on-surface-variant": theme.palette.text.secondary,
+          "--crepe-color-outline": theme.palette.divider,
+          "--crepe-color-primary": theme.palette.primary.main,
+          "--crepe-color-secondary": theme.palette.action.selected,
+          "--crepe-color-on-secondary": theme.palette.text.primary,
+          "--crepe-color-hover": theme.palette.action.hover,
+          "--crepe-color-selected": theme.palette.action.selected,
+          "--crepe-color-inline-area": theme.palette.action.hover,
+          "--markdown-block-background": alpha(theme.palette.primary.main, theme.palette.mode === "dark" ? 0.12 : 0.04),
+          "--crepe-font-default": theme.typography.fontFamily ?? "inherit",
+          "--crepe-font-title": theme.typography.fontFamily ?? "inherit",
+        },
       }}
-      onKeyDown={(e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key === "s") {
-          e.preventDefault();
+      onKeyDown={(event) => {
+        if (!event.defaultPrevented && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+          event.preventDefault();
           props.onSaveShortcut?.();
         }
       }}
     >
-      {nsLoaded && (
-        <MDXEditor
-          className={props.darkMode ? "dark-theme dark-editor" : undefined}
-          translation={(key, _defaultValue, interpolations) => {
-            return t("markdown_editor:" + key, interpolations);
-          }}
-          readOnly={props.readOnly}
-          onChange={props.onChange}
-          plugins={[
-            diffSourcePlugin({
-              diffMarkdown: props.initialValue,
-              viewMode: "rich-text",
-            }),
-            ...(props.displayOnly
-              ? []
-              : [
-                  toolbarPlugin({
-                    toolbarContents: () => (
-                      <ConditionalContents
-                        options={[
-                          {
-                            when: (editor) => editor?.editorType === "codeblock",
-                            contents: () => <ChangeCodeMirrorLanguage />,
-                          },
-                          {
-                            when: (editor) => editor?.editorType === "sandpack",
-                            contents: () => <ShowSandpackInfo />,
-                          },
-                          {
-                            fallback: () => (
-                              <DiffSourceToggleWrapper>
-                                <UndoRedo />
-                                <Separator />
-                                <BoldItalicUnderlineToggles />
-                                <CodeToggle />
-                                <Separator />
-                                <StrikeThroughSupSubToggles />
-                                <Separator />
-                                <ListsToggle />
-                                <Separator />
-
-                                <ConditionalContents
-                                  options={[
-                                    {
-                                      when: whenInAdmonition,
-                                      contents: () => <ChangeAdmonitionType />,
-                                    },
-                                    { fallback: () => <BlockTypeSelect /> },
-                                  ]}
-                                />
-
-                                <Separator />
-
-                                <CreateLink />
-                                <InsertImage />
-
-                                <Separator />
-
-                                <InsertTable />
-                                <InsertThematicBreak />
-
-                                <Separator />
-                                <InsertCodeBlock />
-
-                                <ConditionalContents
-                                  options={[
-                                    {
-                                      when: (editorInFocus) => !whenInAdmonition(editorInFocus),
-                                      contents: () => (
-                                        <>
-                                          <Separator />
-                                          <InsertAdmonition />
-                                        </>
-                                      ),
-                                    },
-                                  ]}
-                                />
-
-                                <Separator />
-                                <InsertFrontmatter />
-                              </DiffSourceToggleWrapper>
-                            ),
-                          },
-                        ]}
-                      />
-                    ),
-                  }),
-                ]),
-            listsPlugin(),
-            quotePlugin(),
-            headingsPlugin({ allowedHeadingLevels: [1, 2, 3] }),
-            linkPlugin(),
-            linkDialogPlugin(),
-            imagePlugin({
-              imageUploadHandler: props.imageUploadHandler,
-              imagePreviewHandler: props.imagePreviewHandler,
-              imageAutocompleteSuggestions: props.imageAutocompleteSuggestions ?? undefined,
-            }),
-            tablePlugin(),
-            thematicBreakPlugin(),
-            frontmatterPlugin(),
-            codeBlockPlugin({
-              defaultCodeBlockLanguage: "",
-              codeBlockEditorDescriptors: [{ priority: -10, match: (_) => true, Editor: CodeMirrorEditor }],
-            }),
-            codeMirrorPlugin({
-              codeBlockLanguages: {
-                js: "JavaScript",
-                jsx: "JSX",
-                css: "CSS",
-                txt: "Plain Text",
-                tsx: "TSX",
-                ts: "TypeScript",
-                html: "HTML",
-                json: "JSON",
-                sh: "Shell",
-                bash: "Bash",
-                yaml: "YAML",
-                markdown: "Markdown",
-                dockerfile: "Dockerfile",
-                sql: "SQL",
-                python: "Python",
-                go: "Go",
-                java: "Java",
-                c: "C",
-                cpp: "C++",
-                php: "PHP",
-                ruby: "Ruby",
-                perl: "Perl",
-                swift: "Swift",
-                r: "R",
-                rust: "Rust",
-                kotlin: "Kotlin",
-                scala: "Scala",
-                "": "Unspecified",
-              },
-            }),
-            directivesPlugin({
-              directiveDescriptors: [AdmonitionDirectiveDescriptor],
-            }),
-            markdownShortcutPlugin(),
-          ]}
-          contentEditableClassName={props.darkMode ? "markdown-body-dark" : "markdown-body-light"}
-          markdown={props.value}
-        />
+      {error && (
+        <Alert severity="error" onClose={() => setError("")}>
+          {t("editor.error", { defaultValue: "The editor could not complete this operation." })} {error}
+        </Alert>
       )}
-      {!nsLoaded && <div className={"mdxeditor"}></div>}
-      <Box
-        onClick={() => {
-          setEndOfContenteditable(
-            document.querySelector(props.darkMode ? ".markdown-body-dark" : ".markdown-body-light") as HTMLElement,
-          );
-        }}
-        sx={{
-          cursor: "text",
-          flexGrow: 1,
-        }}
-      />
+      {showRich && (!translationsReady || !ready) && !error && <LinearProgress />}
+      <Box className="markdown-panes">
+        {showRich && <Box ref={host} className="markdown-rich" onFocusCapture={flushSource} />}
+        {showSource && (
+          <Suspense fallback={<LinearProgress />}>
+            <SourceEditor
+              value={sourceValue}
+              readOnly={!!props.readOnly}
+              darkMode={!!props.darkMode}
+              onChange={sourceChanged}
+              onSave={() => props.onSaveShortcut?.()}
+            />
+          </Suspense>
+        )}
+      </Box>
+      {!props.displayOnly && (
+        <Box
+          className="markdown-view-switch"
+          sx={{ display: "flex", justifyContent: "flex-end", alignItems: "center", flexShrink: 0, p: 1 }}
+        >
+          <ToggleButtonGroup
+            size="small"
+            exclusive
+            value={mode}
+            onChange={(_, value: MarkdownMode | null) => {
+              if (value) changeMode(value);
+            }}
+          >
+            <Tooltip title={t("toolbar.richText")}>
+              <ToggleButton value="rich" aria-label={t("toolbar.richText")}>
+                <TextEditStyle sx={{ fontSize: 24 }} />
+              </ToggleButton>
+            </Tooltip>
+            <Tooltip title={t("toolbar.source")}>
+              <ToggleButton value="source" aria-label={t("toolbar.source")}>
+                <CodeOutlined sx={{ fontSize: 24 }} />
+              </ToggleButton>
+            </Tooltip>
+            <Tooltip title={t("editor.sideBySide", { defaultValue: "Side by side" })}>
+              <ToggleButton value="split" aria-label={t("editor.sideBySide", { defaultValue: "Side by side" })}>
+                <PanelLeft sx={{ fontSize: 24 }} />
+              </ToggleButton>
+            </Tooltip>
+          </ToggleButtonGroup>
+        </Box>
+      )}
     </Box>
   );
-};
+});
 
+MarkdownEditor.displayName = "MarkdownEditor";
 export default MarkdownEditor;

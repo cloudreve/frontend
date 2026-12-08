@@ -64,12 +64,12 @@ const ReadMeContent = () => {
         {!loading && (
           <Suspense fallback={<Loading />}>
             <MarkdownEditor
+              key={readMeTarget?.path}
               displayOnly
               value={value}
               darkMode={theme.palette.mode === "dark"}
               readOnly={true}
               onChange={() => {}}
-              initialValue={value}
               imagePreviewHandler={imagePreviewHandler}
             />
           </Suspense>

@@ -1,4 +1,12 @@
 {
+  "editor": {
+    "sideBySide": "并排模式",
+    "blocks": "区块",
+    "lists": "列表",
+    "insert": "插入",
+    "error": "编辑器无法完成此操作。",
+    "uploadUnavailable": "当前无法上传图片。"
+  },
   "frontmatterEditor": {
     "title": "编辑前置元数据",
     "key": "键",
@@ -10,6 +18,11 @@
     "cancel": "取消"
   },
   "uploadImage": {
+    "uploadFile": "上传文件",
+    "pasteLink": "或粘贴链接",
+    "uploading": "正在上传...",
+    "invalidUrl": "图片链接无效或协议不受支持。",
+    "emptyImage": "未设置图片",
     "dialogTitle": "上传图片",
     "uploadInstructions": "从您的设备中上传图片：",
     "addViaUrlInstructions": "或填写图片 URL / 相对路径 (相对于当前文件)：",

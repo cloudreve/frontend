@@ -1,4 +1,12 @@
 {
+  "editor": {
+    "sideBySide": "Side by side",
+    "blocks": "Blocks",
+    "lists": "Lists",
+    "insert": "Insert",
+    "error": "The editor could not complete this operation.",
+    "uploadUnavailable": "Image upload is unavailable."
+  },
   "frontmatterEditor": {
     "title": "Edit document frontmatter",
     "key": "Key",
@@ -10,6 +18,11 @@
     "cancel": "Cancel"
   },
   "uploadImage": {
+    "uploadFile": "Upload file",
+    "pasteLink": "or paste link",
+    "uploading": "Uploading...",
+    "invalidUrl": "Invalid or unsupported image URL.",
+    "emptyImage": "Image not set",
     "dialogTitle": "Upload image",
     "uploadInstructions": "Upload an image from your device:",
     "addViaUrlInstructions": "Or add an image from an URL / relative path (relative to the current file):",

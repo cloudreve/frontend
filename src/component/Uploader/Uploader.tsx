@@ -48,14 +48,15 @@ const Uploader = () => {
 
   const displayOpt = useActionDisplayOpt([], ContextMenuTypes.empty, parent, FileManagerIndex.main);
   const exclidrawOpen = useAppSelector((state) => state.globalState.excalidrawViewer?.open);
+  const markdownOpen = useAppSelector((state) => state.globalState.markdownViewer?.open);
 
   useEffect(() => {
-    if (!parent || exclidrawOpen) {
+    if (!parent || exclidrawOpen || markdownOpen) {
       uploadEnabled.current = false;
       return;
     }
     uploadEnabled.current = displayOpt.showUpload ?? false;
-  }, [parent, displayOpt.showUpload, exclidrawOpen]);
+  }, [parent, displayOpt.showUpload, exclidrawOpen, markdownOpen]);
 
   const taskAdded = useCallback(
     (original?: Base) => (tasks: Base[]) => {

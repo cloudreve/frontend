@@ -76,7 +76,17 @@ export default defineConfig({
               "__vite-browser-external",
             ],
             monaco: ["monaco-editor"],
-            codemirror: ["@codemirror"],
+            // Keep Crepe's language grammars lazy instead of bundling every language into the core.
+            codemirror: [
+              "@codemirror/state/",
+              "@codemirror/view/",
+              "@codemirror/language/",
+              "@codemirror/commands/",
+              "@codemirror/autocomplete/",
+              "@codemirror/search/",
+              "@codemirror/lint/",
+              "@codemirror/theme-one-dark/",
+            ],
             excalidraw: [
               "node_modules/@excalidraw",
               "node_modules/browser-fs-access",

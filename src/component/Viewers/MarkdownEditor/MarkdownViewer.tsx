@@ -16,6 +16,7 @@ import { SquareMenuItem } from "../../FileManager/ContextMenu/ContextMenu.tsx";
 import useActionDisplayOpt, { canUpdate } from "../../FileManager/ContextMenu/useActionDisplayOpt.ts";
 import CaretDown from "../../Icons/CaretDown.tsx";
 import ViewerDialog, { ViewerLoading } from "../ViewerDialog.tsx";
+import type { MarkdownEditorHandle } from "./Editor.tsx";
 
 const MarkdownEditor = lazy(() => import("./Editor.tsx"));
 
@@ -28,13 +29,13 @@ const MarkdownViewer = () => {
   const displayOpt = useActionDisplayOpt(viewerState?.file ? [viewerState?.file] : []);
   const supportUpdate = canUpdate(displayOpt);
   const [loading, setLoading] = useState(false);
-  const [value, setValue] = useState("");
   const [changedValue, setChangedValue] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [saved, setSaved] = useState(true);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [optionAnchorEl, setOptionAnchorEl] = useState<null | HTMLElement>(null);
-  const saveFunction = useRef(() => {});
+  const editor = useRef<MarkdownEditorHandle>(null);
+  const savedContent = useRef("");
 
   const closeViewer = useCallback(() => {
     dispatch(closeMarkdownViewer());
@@ -67,8 +68,9 @@ const MarkdownViewer = () => {
     dispatch(getEntityContent(viewerState.file, viewerState.version))
       .then((res) => {
         const content = new TextDecoder().decode(res);
-        setValue(content);
+        savedContent.current = content;
         setChangedValue(content);
+        setSaved(true);
         setLoaded(true);
       })
       .catch(() => {
@@ -101,39 +103,34 @@ const MarkdownViewer = () => {
 
   const onSave = useCallback(
     (saveAs?: boolean) => {
-      if (!viewerState?.file) {
+      if (!viewerState?.file || loading) {
         return;
       }
 
+      const content = editor.current?.getMarkdown() ?? changedValue;
+      setChangedValue(content);
       setLoading(true);
-      dispatch(saveMarkdown(changedValue, viewerState.file, viewerState.version, saveAs))
+      dispatch(saveMarkdown(content, viewerState.file, viewerState.version, saveAs))
         .then(() => {
-          setSaved(true);
+          savedContent.current = content;
+          setSaved((editor.current?.getMarkdown() ?? content) === content);
         })
         .finally(() => {
           setLoading(false);
         });
     },
-    [changedValue, viewerState],
+    [changedValue, viewerState, loading, dispatch],
   );
 
   const onChange = useCallback((v: string) => {
     setChangedValue(v);
-    setSaved(false);
+    setSaved(v === savedContent.current);
   }, []);
 
   const onSaveShortcut = useCallback(() => {
     if (!saved && supportUpdate) {
       onSave(false);
     }
-  }, [saved, supportUpdate, onSave]);
-
-  useEffect(() => {
-    saveFunction.current = () => {
-      if (!saved && supportUpdate) {
-        onSave(false);
-      }
-    };
   }, [saved, supportUpdate, onSave]);
 
   const imagePreviewHandler = useCallback(
@@ -175,6 +172,7 @@ const MarkdownViewer = () => {
         onClose: handleDialogClose,
         fullWidth: true,
         maxWidth: "lg",
+        slotProps: { paper: { className: "markdown-viewer-dialog" } },
       }}
     >
       <Menu
@@ -197,11 +195,13 @@ const MarkdownViewer = () => {
       {loaded && (
         <Suspense fallback={<ViewerLoading />}>
           <MarkdownEditor
+            key={viewerState?.file?.path}
+            ref={editor}
             value={changedValue}
             readOnly={!supportUpdate}
             darkMode={theme.palette.mode === "dark"}
-            initialValue={value}
-            onChange={(v) => onChange(v as string)}
+            onChange={onChange}
+            onDirty={() => setSaved(false)}
             onSaveShortcut={onSaveShortcut}
             imagePreviewHandler={imagePreviewHandler}
             imageAutocompleteSuggestions={imageAutocompleteSuggestions}
