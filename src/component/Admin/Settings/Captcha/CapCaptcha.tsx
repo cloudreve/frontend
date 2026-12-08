@@ -33,7 +33,7 @@ const CapCaptcha = ({ values, setSettings }: CapCaptchaProps) => {
             <Trans
               i18nKey="settings.capInstanceURLDes"
               ns={"dashboard"}
-              components={[<Link key={0} href={"https://capjs.js.org/guide/standalone/"} target={"_blank"} />]}
+              components={[<Link key={0} href={"https://capjs.js.org/guide/capd/"} target={"_blank"} />]}
             />
           </NoMarginHelperText>
         </FormControl>
@@ -53,7 +53,7 @@ const CapCaptcha = ({ values, setSettings }: CapCaptchaProps) => {
             <Trans
               i18nKey="settings.capSiteKeyDes"
               ns={"dashboard"}
-              components={[<Link key={0} href={"https://capjs.js.org/guide/standalone/"} target={"_blank"} />]}
+              components={[<Link key={0} href={"https://capjs.js.org/guide/capd/"} target={"_blank"} />]}
             />
           </NoMarginHelperText>
         </FormControl>
@@ -74,7 +74,7 @@ const CapCaptcha = ({ values, setSettings }: CapCaptchaProps) => {
             <Trans
               i18nKey="settings.capSecretKeyDes"
               ns={"dashboard"}
-              components={[<Link key={0} href={"https://capjs.js.org/guide/standalone/"} target={"_blank"} />]}
+              components={[<Link key={0} href={"https://capjs.js.org/guide/capd/"} target={"_blank"} />]}
             />
           </NoMarginHelperText>
         </FormControl>
@@ -122,11 +122,7 @@ const CapCaptcha = ({ values, setSettings }: CapCaptchaProps) => {
               i18nKey="settings.capAssetServerDes"
               ns={"dashboard"}
               components={[
-                <Link
-                  key={0}
-                  href={"https://capjs.js.org/guide/standalone/options.html#asset-server"}
-                  target={"_blank"}
-                />,
+                <Link key={0} href={"https://capjs.js.org/guide/capd/options.html#asset-server"} target={"_blank"} />,
               ]}
             />
           </NoMarginHelperText>

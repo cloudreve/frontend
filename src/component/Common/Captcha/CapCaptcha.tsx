@@ -6,9 +6,14 @@ import { Box, useTheme } from "@mui/material";
 
 // Cap Widget URLs
 const CAP_WASM_UNPKG_URL = "https://unpkg.com/@cap.js/wasm/browser/cap_wasm_bg.wasm";
-const CAP_WASM_JSDELIVR_URL = "https://cdn.jsdelivr.net/npm/@cap.js/wasm/browser/cap_wasm_bg.wasm";
+const CAP_HASHWX_UNPKG_URL = "https://unpkg.com/@cap.js/wasm/browser/hashwx.wasm";
 const CAP_WIDGET_UNPKG_URL = "https://unpkg.com/@cap.js/widget";
 const CAP_WIDGET_JSDELIVR_URL = "https://cdn.jsdelivr.net/npm/@cap.js/widget";
+
+type CapWindow = Window & {
+  CAP_CUSTOM_WASM_URL?: string;
+  CAP_CUSTOM_HASHWX_URL?: string;
+};
 
 export interface CapProps {
   onStateChange: (state: CaptchaParams) => void;
@@ -134,14 +139,20 @@ const CapCaptcha = ({ onStateChange, generation, fullWidth, ...rest }: CapProps 
       return;
     }
 
+    const normalizedInstanceURL = capInstanceURL.replace(/\/$/, "");
+    const capWindow = window as CapWindow;
+
     // 在加载 widget 脚本之前设置 WASM URL
     if (capAssetServer === "instance") {
-      (window as any).CAP_CUSTOM_WASM_URL = `${capInstanceURL.replace(/\/$/, "")}/assets/cap_wasm_bg.wasm`;
+      capWindow.CAP_CUSTOM_WASM_URL = `${normalizedInstanceURL}/assets/cap_wasm_bg.wasm`;
+      capWindow.CAP_CUSTOM_HASHWX_URL = `${normalizedInstanceURL}/assets/hashwx.wasm`;
     } else if (capAssetServer === "unpkg") {
-      (window as any).CAP_CUSTOM_WASM_URL = CAP_WASM_UNPKG_URL;
+      capWindow.CAP_CUSTOM_WASM_URL = CAP_WASM_UNPKG_URL;
+      capWindow.CAP_CUSTOM_HASHWX_URL = CAP_HASHWX_UNPKG_URL;
     } else {
-      // jsdelivr - 默认CDN
-      (window as any).CAP_CUSTOM_WASM_URL = CAP_WASM_JSDELIVR_URL;
+      // jsdelivr - 默认 CDN，移除自定义覆盖以便 widget 加载与其版本匹配的 jsDelivr WASM
+      delete capWindow.CAP_CUSTOM_WASM_URL;
+      delete capWindow.CAP_CUSTOM_HASHWX_URL;
     }
 
     const scriptId = "cap-widget-script";
@@ -163,7 +174,7 @@ const CapCaptcha = ({ onStateChange, generation, fullWidth, ...rest }: CapProps 
       // 根据配置选择静态资源源
       let assetSource;
       if (capAssetServer === "instance") {
-        assetSource = `${capInstanceURL.replace(/\/$/, "")}/assets/widget.js`;
+        assetSource = `${normalizedInstanceURL}/assets/widget.js`;
       } else if (capAssetServer === "unpkg") {
         assetSource = CAP_WIDGET_UNPKG_URL;
       } else {
