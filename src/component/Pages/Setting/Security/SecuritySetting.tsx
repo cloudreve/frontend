@@ -21,6 +21,7 @@ import { sendRevokeOAuthGrant, sendUpdateUserSetting } from "../../../../api/api
 import { OAuthGrant, Passkey, UserSettings } from "../../../../api/user.ts";
 import { useAppDispatch, useAppSelector } from "../../../../redux/hooks.ts";
 import { confirmOperation } from "../../../../redux/thunks/dialog.ts";
+import { updateSiteConfig } from "../../../../redux/thunks/site.ts";
 import SessionManager from "../../../../session";
 import { DefaultCloseAction } from "../../../Common/Snackbar/snackbar.tsx";
 import {
@@ -207,6 +208,7 @@ const SecuritySetting = ({ setting, setSetting }: ProfileSettingProps) => {
     )
       .then(() => {
         SessionManager.signOutCurrent();
+        dispatch(updateSiteConfig());
         navigate("/session");
         setShowResetPassword(false);
         enqueueSnackbar({

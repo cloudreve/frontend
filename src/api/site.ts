@@ -63,6 +63,7 @@ export interface CustomNavItem {
   name: string;
   url: string;
   icon: string;
+  group_ids?: number[];
 }
 
 export interface CustomHTML {

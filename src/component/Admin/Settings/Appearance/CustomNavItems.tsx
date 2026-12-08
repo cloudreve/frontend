@@ -15,7 +15,10 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { DndProvider, useDrag, useDrop } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import { useTranslation } from "react-i18next";
+import { getGroupList } from "../../../../api/api";
+import { GroupEnt } from "../../../../api/dashboard";
 import { CustomNavItem } from "../../../../api/site";
+import { useAppDispatch } from "../../../../redux/hooks";
 import {
   DenseFilledTextField,
   NoWrapCell,
@@ -26,6 +29,7 @@ import {
 import Add from "../../../Icons/Add";
 import ArrowDown from "../../../Icons/ArrowDown";
 import Delete from "../../../Icons/Delete";
+import MultipleGroupSelectionInput from "../../Common/MultipleGroupSelectionInput";
 
 export interface CustomNavItemsProps {
   value: string;
@@ -36,10 +40,13 @@ const DND_TYPE = "custom-nav-item-row";
 
 // 拖拽item类型
 type DragItem = { index: number };
+type TextNavItemField = "icon" | "name" | "url";
 
 interface DraggableNavItemRowProps {
   item: CustomNavItem;
   index: number;
+  groups: GroupEnt[];
+  groupsLoading: boolean;
   moveRow: (from: number, to: number) => void;
   onDelete: (index: number) => void;
   onMoveUp: () => void;
@@ -47,8 +54,9 @@ interface DraggableNavItemRowProps {
   isFirst: boolean;
   isLast: boolean;
   inputCache: { [key: number]: { [field: string]: string | undefined } };
-  onInputChange: (index: number, field: string, value: string) => void;
-  onInputBlur: (index: number, field: keyof CustomNavItem) => void;
+  onInputChange: (index: number, field: TextNavItemField, value: string) => void;
+  onInputBlur: (index: number, field: TextNavItemField) => void;
+  onGroupIdsChange: (index: number, groupIds: number[]) => void;
   IconPreview: React.ComponentType<{ iconName: string }>;
   t: any;
   style?: React.CSSProperties;
@@ -60,6 +68,8 @@ const DraggableNavItemRow = React.memo(
       {
         item,
         index,
+        groups,
+        groupsLoading,
         moveRow,
         onDelete,
         onMoveUp,
@@ -69,6 +79,7 @@ const DraggableNavItemRow = React.memo(
         inputCache,
         onInputChange,
         onInputBlur,
+        onGroupIdsChange,
         IconPreview,
         t,
         style,
@@ -144,6 +155,16 @@ const DraggableNavItemRow = React.memo(
               placeholder="https://example.com"
             />
           </TableCell>
+          <TableCell>
+            <MultipleGroupSelectionInput
+              fullWidth
+              includeAnonymous
+              groups={groups}
+              loading={groupsLoading}
+              value={item.group_ids ?? []}
+              onChange={(groupIds) => onGroupIdsChange(index, groupIds)}
+            />
+          </TableCell>
           <TableCell align="right">
             <IconButton size="small" onClick={() => onDelete(index)}>
               <Delete fontSize="small" />
@@ -176,11 +197,32 @@ const DraggableNavItemRow = React.memo(
 
 const CustomNavItems = ({ value, onChange }: CustomNavItemsProps) => {
   const { t } = useTranslation("dashboard");
+  const dispatch = useAppDispatch();
   const theme = useTheme();
   const [items, setItems] = useState<CustomNavItem[]>([]);
+  const [groups, setGroups] = useState<GroupEnt[]>([]);
+  const [groupsLoading, setGroupsLoading] = useState(true);
   const [inputCache, setInputCache] = useState<{
     [key: number]: { [field: string]: string | undefined };
   }>({});
+
+  useEffect(() => {
+    setGroupsLoading(true);
+    dispatch(
+      getGroupList({
+        page_size: 1000,
+        page: 1,
+        order_by: "id",
+        order_direction: "asc",
+      }),
+    )
+      .then((res) => {
+        setGroups(res.groups);
+      })
+      .finally(() => {
+        setGroupsLoading(false);
+      });
+  }, [dispatch]);
 
   useEffect(() => {
     try {
@@ -219,7 +261,7 @@ const CustomNavItems = ({ value, onChange }: CustomNavItemsProps) => {
   }, [items, handleSave]);
 
   const handleFieldChange = useCallback(
-    (index: number, field: keyof CustomNavItem, value: string) => {
+    (index: number, field: TextNavItemField, value: string) => {
       const newItems = [...items];
       newItems[index] = {
         ...newItems[index],
@@ -230,7 +272,19 @@ const CustomNavItems = ({ value, onChange }: CustomNavItemsProps) => {
     [items, handleSave],
   );
 
-  const handleInputChange = useCallback((index: number, field: string, value: string) => {
+  const handleGroupIdsChange = useCallback(
+    (index: number, groupIds: number[]) => {
+      const newItems = [...items];
+      newItems[index] = {
+        ...newItems[index],
+        group_ids: groupIds.length > 0 ? groupIds : undefined,
+      };
+      handleSave(newItems);
+    },
+    [items, handleSave],
+  );
+
+  const handleInputChange = useCallback((index: number, field: TextNavItemField, value: string) => {
     setInputCache((prev) => ({
       ...prev,
       [index]: {
@@ -241,7 +295,7 @@ const CustomNavItems = ({ value, onChange }: CustomNavItemsProps) => {
   }, []);
 
   const handleInputBlur = useCallback(
-    (index: number, field: keyof CustomNavItem) => {
+    (index: number, field: TextNavItemField) => {
       const cachedValue = inputCache[index]?.[field];
       if (cachedValue !== undefined) {
         handleFieldChange(index, field, cachedValue);
@@ -320,15 +374,16 @@ const CustomNavItems = ({ value, onChange }: CustomNavItemsProps) => {
 
       <TableContainer component={StyledTableContainerPaper} sx={{ mt: 2 }}>
         <DndProvider backend={HTML5Backend}>
-          <Table size="small" stickyHeader sx={{ width: "100%", tableLayout: "fixed" }}>
+          <Table size="small" stickyHeader sx={{ width: "100%", minWidth: 960, tableLayout: "fixed" }}>
             <TableHead>
               <TableRow>
-                <NoWrapTableCell width={60}>{t("settings.icon")}</NoWrapTableCell>
-                <NoWrapTableCell width={200}>{t("settings.iconifyName")}</NoWrapTableCell>
-                <NoWrapTableCell width={200}>{t("settings.displayName")}</NoWrapTableCell>
-                <NoWrapTableCell width={250}>{t("settings.navItemUrl")}</NoWrapTableCell>
-                <NoWrapTableCell width={80} align="right"></NoWrapTableCell>
-                <NoWrapTableCell width={80}></NoWrapTableCell>
+                <NoWrapTableCell width={52}>{t("settings.icon")}</NoWrapTableCell>
+                <NoWrapTableCell width={180}>{t("settings.iconifyName")}</NoWrapTableCell>
+                <NoWrapTableCell width={160}>{t("settings.displayName")}</NoWrapTableCell>
+                <NoWrapTableCell width={220}>{t("settings.navItemUrl")}</NoWrapTableCell>
+                <NoWrapTableCell width={220}>{t("settings.navItemGroups")}</NoWrapTableCell>
+                <NoWrapTableCell width={52} align="right"></NoWrapTableCell>
+                <NoWrapTableCell width={84}></NoWrapTableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -340,6 +395,8 @@ const CustomNavItems = ({ value, onChange }: CustomNavItemsProps) => {
                     ref={rowRef}
                     item={item}
                     index={index}
+                    groups={groups}
+                    groupsLoading={groupsLoading}
                     moveRow={moveRow}
                     onDelete={handleDelete}
                     onMoveUp={() => handleMoveUp(index)}
@@ -349,6 +406,7 @@ const CustomNavItems = ({ value, onChange }: CustomNavItemsProps) => {
                     inputCache={inputCache}
                     onInputChange={handleInputChange}
                     onInputBlur={handleInputBlur}
+                    onGroupIdsChange={handleGroupIdsChange}
                     IconPreview={IconPreview}
                     t={t}
                   />
@@ -356,7 +414,7 @@ const CustomNavItems = ({ value, onChange }: CustomNavItemsProps) => {
               })}
               {items.length === 0 && (
                 <TableRow>
-                  <NoWrapCell colSpan={6} align="center">
+                  <NoWrapCell colSpan={7} align="center">
                     <Typography variant="caption" color="text.secondary">
                       {t("application:setting.listEmpty")}
                     </Typography>
