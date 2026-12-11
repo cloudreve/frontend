@@ -1,10 +1,10 @@
 import * as React from "react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Box, Container, FormControl, Grid, ListItemText, SelectChangeEvent } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import PageHeader from "../PageHeader.tsx";
 import { getShares } from "../../../api/api.ts";
-import { useAppDispatch } from "../../../redux/hooks.ts";
+import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import Nothing from "../../Common/Nothing.tsx";
 import { setSelected } from "../../../redux/fileManagerSlice.ts";
 import ShareCard from "./ShareCard.tsx";
@@ -22,6 +22,16 @@ const ShareList = () => {
   const [shares, setShares] = useState<Share[]>([]);
   const [loading, setLoading] = useState(false);
   const [orderDirection, setOrderDirection] = useState("desc");
+  const lastUpdatedShare = useAppSelector((state) => state.globalState.lastUpdatedShare);
+
+  useEffect(() => {
+    if (!lastUpdatedShare) {
+      return;
+    }
+    setShares((prev) =>
+      prev.map((share) => (share.id === lastUpdatedShare.id ? { ...share, note: lastUpdatedShare.note } : share)),
+    );
+  }, [lastUpdatedShare]);
 
   const loadNextPage = useCallback(
     (originShares: Share[], token?: string, direction?: string) => () => {

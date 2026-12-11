@@ -521,6 +521,8 @@
     "discardUnsavedConfirm": "Sie haben ungespeicherte Änderungen. Möchten Sie sie verwerfen?",
     "overwrite": "Überschreiben",
     "editShareLink": "Freigabe-Link bearbeiten",
+    "shareNote": "Notiz",
+    "shareNotePlaceholder": "Private Notiz hinzufügen (optional, nur für dich sichtbar)",
     "clearPermissions": "Berechtigungseinstellungen löschen",
     "shortcutCreated": "Verknüpfung erstellt",
     "createShortcut": "Verknüpfung erstellen",

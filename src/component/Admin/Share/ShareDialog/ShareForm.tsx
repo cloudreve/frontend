@@ -113,6 +113,14 @@ const ShareForm = ({ values }: { values: Share }) => {
               <TimeBadge datetime={values.created_at ?? ""} timeAgoThreshold={0} variant="inherit" />
             </Typography>
           </SettingForm>
+
+          {values.props?.note && (
+            <SettingForm title={t("application:modals.shareNote")} noContainer lgWidth={12}>
+              <Typography variant={"body2"} color={"textSecondary"} sx={{ wordBreak: "break-word" }}>
+                {values.props.note}
+              </Typography>
+            </SettingForm>
+          )}
         </Grid>
       </Box>
     </>

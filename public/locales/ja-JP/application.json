@@ -486,6 +486,8 @@
     "discardUnsavedConfirm": "保存されていない変更があります。破棄しますか？",
     "overwrite": "上書き",
     "editShareLink": "共有リンクの編集",
+    "shareNote": "メモ",
+    "shareNotePlaceholder": "自分だけに見えるメモを追加（任意）",
     "clearPermissions": "権限設定のクリア",
     "shortcutCreated": "ショートカットが作成されました",
     "createShortcut": "ショートカットの作成",

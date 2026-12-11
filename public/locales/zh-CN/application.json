@@ -486,6 +486,8 @@
     "discardUnsavedConfirm": "有未保存的更改，确定要关闭吗？",
     "overwrite": "覆盖",
     "editShareLink": "编辑分享链接",
+    "shareNote": "备注",
+    "shareNotePlaceholder": "添加仅自己可见的备注（可选）",
     "clearPermissions": "清除权限设置",
     "shortcutCreated": "快捷方式已创建",
     "createShortcut": "创建快捷方式",

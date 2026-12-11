@@ -521,6 +521,8 @@
     "discardUnsavedConfirm": "Você tem alterações não salvas. Descartá-las?",
     "overwrite": "Sobrescrever",
     "editShareLink": "Editar link de compartilhamento",
+    "shareNote": "Nota",
+    "shareNotePlaceholder": "Adicionar uma nota privada (opcional, visível apenas para você)",
     "clearPermissions": "Limpar configurações de permissão",
     "shortcutCreated": "Atalho criado",
     "createShortcut": "Criar atalho",

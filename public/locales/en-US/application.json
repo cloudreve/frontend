@@ -486,6 +486,8 @@
     "discardUnsavedConfirm": "You have unsaved changes. Still discard?",
     "overwrite": "Overwrite",
     "editShareLink": "Edit share link",
+    "shareNote": "Note",
+    "shareNotePlaceholder": "Add a private note (optional, visible only to you)",
     "clearPermissions": "Clear permission settings",
     "shortcutCreated": "Shortcut created.",
     "createShortcut": "Create shortcut",

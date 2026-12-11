@@ -11,6 +11,7 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import React, { useCallback, useEffect, useState } from "react";
@@ -25,6 +26,7 @@ import { NoWrapTableCell, StyledTableContainerPaper } from "../../../Common/Styl
 import TimeBadge from "../../../Common/TimeBadge.tsx";
 import DraggableDialog from "../../../Dialogs/DraggableDialog.tsx";
 import MoreVertical from "../../../Icons/MoreVertical.tsx";
+import Tag from "../../../Icons/Tag.tsx";
 import { SquareMenuItem } from "../../ContextMenu/ContextMenu.tsx";
 import { ShareExpires, ShareStatistics } from "../../TopBar/ShareInfoPopover.tsx";
 
@@ -157,6 +159,7 @@ const ManageShares = () => {
                 <TableHead>
                   <TableRow>
                     <NoWrapTableCell>{t("fileManager.actions")}</NoWrapTableCell>
+                    <NoWrapTableCell>{t("modals.shareNote")}</NoWrapTableCell>
                     <NoWrapTableCell>{t("fileManager.createdAt")}</NoWrapTableCell>
                     <NoWrapTableCell>{t("fileManager.expires")}</NoWrapTableCell>
                     <NoWrapTableCell>{t("application:share.statistics")}</NoWrapTableCell>
@@ -172,16 +175,20 @@ const ManageShares = () => {
                       }}
                     >
                       <NoWrapTableCell component="th" scope="row">
+                        <Skeleton variant={"text"} width={40} />
+                      </NoWrapTableCell>
+                      <NoWrapTableCell>
                         <Skeleton variant={"text"} width={100} />
                       </NoWrapTableCell>
                       <NoWrapTableCell>
-                        <Skeleton variant={"text"} width={30} />
+                        <Skeleton variant={"text"} width={80} />
                       </NoWrapTableCell>
                     </TableRow>
                   )}
                   {fileExtended?.extended_info?.shares &&
                     fileExtended?.extended_info?.shares.map((e) => (
                       <TableRow
+                        key={e.id}
                         sx={{
                           "&:last-child td, &:last-child th": { border: 0 },
                           cursor: "pointer",
@@ -197,6 +204,22 @@ const ManageShares = () => {
                             <MoreVertical fontSize={"small"} />
                           </IconButton>
                         </NoWrapTableCell>
+                        <TableCell sx={{ maxWidth: 180 }}>
+                          {e.note ? (
+                            <Tooltip title={e.note} enterDelay={300}>
+                              <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, minWidth: 0 }}>
+                                <Tag sx={{ fontSize: 14, flexShrink: 0, color: "text.secondary", opacity: 0.8 }} />
+                                <Typography variant="body2" noWrap>
+                                  {e.note}
+                                </Typography>
+                              </Box>
+                            </Tooltip>
+                          ) : (
+                            <Typography variant="body2" color="text.disabled">
+                              -
+                            </Typography>
+                          )}
+                        </TableCell>
                         <NoWrapTableCell>
                           <TimeBadge variant={"body2"} datetime={e.created_at ?? ""} />
                         </NoWrapTableCell>

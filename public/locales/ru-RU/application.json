@@ -521,6 +521,8 @@
     "discardUnsavedConfirm": "У вас есть несохранённые изменения. Отменить их?",
     "overwrite": "Перезаписать",
     "editShareLink": "Редактировать ссылку на публикацию",
+    "shareNote": "Заметка",
+    "shareNotePlaceholder": "Добавить личную заметку (необязательно, видна только вам)",
     "clearPermissions": "Очистить настройки разрешений",
     "shortcutCreated": "Ярлык создан",
     "createShortcut": "Создать ярлык",

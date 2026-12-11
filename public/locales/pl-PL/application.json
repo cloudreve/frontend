@@ -486,6 +486,8 @@
     "discardUnsavedConfirm": "Masz niezapisane zmiany. Czy na pewno chcesz je odrzucić?",
     "overwrite": "Nadpisz",
     "editShareLink": "Edytuj link udostępniania",
+    "shareNote": "Notatka",
+    "shareNotePlaceholder": "Dodaj prywatną notatkę (opcjonalnie, widoczną tylko dla Ciebie)",
     "clearPermissions": "Wyczyść ustawienia uprawnień",
     "shortcutCreated": "Skrót utworzony.",
     "createShortcut": "Utwórz skrót",

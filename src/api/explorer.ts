@@ -90,6 +90,7 @@ export interface Share {
   source_uri?: string;
   password?: string;
   show_readme?: boolean;
+  note?: string;
 }
 
 export enum PolicyType {
@@ -308,6 +309,7 @@ export interface ShareCreateService {
   expire?: number;
   share_view?: boolean;
   show_readme?: boolean;
+  note?: string;
 }
 
 export interface CreateFileService {

@@ -486,6 +486,8 @@
     "discardUnsavedConfirm": "有未儲存的變更，確定要關閉嗎？",
     "overwrite": "覆蓋",
     "editShareLink": "編輯分享連結",
+    "shareNote": "備註",
+    "shareNotePlaceholder": "新增僅自己可見的備註（可選）",
     "clearPermissions": "清除許可權設定",
     "shortcutCreated": "快捷方式已建立",
     "createShortcut": "建立快捷方式",

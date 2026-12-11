@@ -482,6 +482,8 @@
     "discardUnsavedConfirm": "لديك تغييرات لم يتم حفظها. هل تريد أن تلغيها؟",
     "overwrite": "استبدال",
     "editShareLink": "تعديل رابط المشاركة",
+    "shareNote": "ملاحظة",
+    "shareNotePlaceholder": "أضف ملاحظة خاصة (اختياري، مرئية لك فقط)",
     "clearPermissions": "مسح إعدادات الأذونات",
     "shortcutCreated": "تم إنشاء الاختصار.",
     "createShortcut": "إنشاء اختصار",
