@@ -1,10 +1,9 @@
-import type { Crepe } from "@milkdown/crepe";
+import type { CrepeBuilder } from "@milkdown/crepe/builder";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { setCodeMirrorTheme } from "@milkdown/crepe/feature/code-mirror";
 import "@milkdown/crepe/theme/common/style.css";
 import "@milkdown/crepe/theme/frame.css";
 import { EditorStatus } from "@milkdown/kit/core";
-import { replaceAll } from "@milkdown/kit/utils";
 import { Alert, Box, LinearProgress, ToggleButton, ToggleButtonGroup, Tooltip, alpha, useTheme } from "@mui/material";
 import React, { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,7 +37,7 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>((pr
   const { t, i18n, ready: translationsReady } = useTranslation("markdown_editor", { useSuspense: false });
   const theme = useTheme();
   const host = useRef<HTMLDivElement>(null);
-  const engine = useRef<Crepe | null>(null);
+  const engine = useRef<CrepeBuilder | null>(null);
   const latest = useRef(props);
   latest.current = props;
   const [mode, setMode] = useState<MarkdownMode>("rich");
@@ -74,7 +73,9 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>((pr
     if (!crepe || crepe.editor.status !== EditorStatus.Created || richInput.current === markdown) return;
     applying.current = true;
     try {
-      crepe.editor.action(replaceAll(markdown));
+      // Only the blocks that differ change, so the selection in the other blocks stays where it was.
+      // The change is applied at once, also during a composition, so that `applying` covers it.
+      crepe.setMarkdown(markdown, { deferWhileComposing: false });
       richInput.current = markdown;
       richDirty.current = false;
     } catch (failure) {

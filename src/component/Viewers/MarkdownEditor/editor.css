@@ -199,11 +199,12 @@
   --crepe-color-on-inverse: #e6edf3;
 }
 
-.cloudreve-markdown .milkdown .milkdown-link-preview,
-.cloudreve-markdown .milkdown .milkdown-link-edit,
-.cloudreve-markdown .milkdown .milkdown-toolbar,
-.cloudreve-markdown .milkdown .milkdown-block-handle,
-.cloudreve-markdown .milkdown .milkdown-slash-menu {
+/* Above the MUI dialog. The theme has no z-index for the block handle, so it gets its own. */
+.cloudreve-markdown .milkdown {
+  --crepe-z-index-floating: 1500;
+}
+
+.cloudreve-markdown .milkdown .milkdown-block-handle {
   z-index: 1500;
 }
 
@@ -243,10 +244,6 @@
     padding: 16px;
   }
 
-  .cloudreve-markdown .milkdown .milkdown-block-handle {
-    display: none;
-  }
-
   .cloudreve-markdown .MuiToggleButton-root {
     min-width: 44px;
     min-height: 44px;
@@ -266,22 +263,6 @@
   .cloudreve-markdown[data-mode="split"] .markdown-panes {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: repeat(2, minmax(0, 1fr));
-  }
-
-  .cloudreve-markdown .milkdown .milkdown-slash-menu {
-    max-width: calc(100vw - 16px);
-  }
-
-  .cloudreve-markdown .milkdown .milkdown-slash-menu .tab-group ul {
-    overflow-x: auto;
-  }
-
-  .cloudreve-markdown .milkdown .milkdown-slash-menu .tab-group li {
-    white-space: nowrap;
-  }
-
-  .cloudreve-markdown .milkdown .milkdown-slash-menu .menu-groups {
-    max-height: min(420px, 50dvh);
   }
 
   .cloudreve-markdown .milkdown .milkdown-slash-menu .menu-group li {
