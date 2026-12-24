@@ -1,6 +1,7 @@
 import { EditorView as CodeMirror } from "@codemirror/view";
-import type { Crepe } from "@milkdown/crepe";
+import type { CrepeBuilder } from "@milkdown/crepe/builder";
 import { EditorStatus, editorViewCtx } from "@milkdown/kit/core";
+import { TextSelection } from "@milkdown/kit/prose/state";
 import React, { createRef, StrictMode, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { act } from "react-dom/test-utils";
@@ -15,7 +16,7 @@ vi.mock("react-i18next", () => ({
 
 let root: Root;
 let host: HTMLDivElement;
-let created: Crepe[] = [];
+let created: CrepeBuilder[] = [];
 const originalFactory = engines.createMarkdownEngine;
 const currentEngine = () => created[created.length - 1];
 const sourceEditor = () => {
@@ -191,6 +192,28 @@ describe("React Markdown adapter", () => {
     expect(currentEngine().editor.action((ctx) => ctx.get(editorViewCtx).editable)).toBe(false);
     expect(onDirty).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("keeps the rich selection when the source changes another block", async () => {
+    setup();
+    const render = (value: string) => root.render(<MarkdownEditor value={value} onChange={vi.fn()} />);
+    await act(async () => render("First\n\nSecond"));
+    await waitFor(() => expect(host.querySelector(".ProseMirror")).not.toBeNull());
+    const selection = () =>
+      currentEngine().editor.action((ctx) => {
+        const { $from } = ctx.get(editorViewCtx).state.selection;
+        return [$from.parent.textContent, $from.parentOffset];
+      });
+    act(() =>
+      currentEngine().editor.action((ctx) => {
+        const view = ctx.get(editorViewCtx);
+        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 10)));
+      }),
+    );
+    expect(selection()).toEqual(["Second", 2]);
+    await act(async () => render("First line\n\nSecond"));
+    await waitFor(() => expect(host.querySelector(".ProseMirror")?.textContent).toContain("First line"));
+    expect(selection()).toEqual(["Second", 2]);
   });
 
   it("keeps only view switches in the footer, without a separate image insertion entry", async () => {

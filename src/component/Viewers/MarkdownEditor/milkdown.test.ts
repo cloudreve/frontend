@@ -1,4 +1,4 @@
-import type { Crepe } from "@milkdown/crepe";
+import type { CrepeBuilder } from "@milkdown/crepe/builder";
 import { editorViewCtx, schemaCtx } from "@milkdown/kit/core";
 import { uploadConfig } from "@milkdown/kit/plugin/upload";
 import { NodeSelection, TextSelection } from "@milkdown/kit/prose/state";
@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMarkdownEngine } from "./milkdown.ts";
 import { insertImagePlaceholder } from "./imageView.ts";
 
-const editors: Crepe[] = [];
+const editors: CrepeBuilder[] = [];
 
 async function create(
   markdown: string,
@@ -58,6 +58,12 @@ afterEach(async () => {
 describe("Milkdown Markdown integration", () => {
   it("offers image insertion in the Insert category and inserts a focused placeholder", async () => {
     const { root, editor } = await create("", false, false);
+    // The slash menu is built the first time it opens.
+    editor.editor.action((ctx) => {
+      const view = ctx.get(editorViewCtx);
+      view.focus();
+      view.dispatch(view.state.tr.insertText("/", 1));
+    });
     await vi.waitFor(() => expect(root.querySelector(".milkdown-slash-menu .menu-group li")).not.toBeNull());
     const group = [...root.querySelectorAll(".milkdown-slash-menu .menu-group")].find(
       (element) => element.querySelector("h6")?.textContent === "editor.insert",
@@ -310,6 +316,17 @@ describe("Milkdown Markdown integration", () => {
     expect(onDirty).toHaveBeenCalledOnce();
     expect(editor.getMarkdown()).toContain("Updated Original");
     await vi.waitFor(() => expect(onChange).toHaveBeenCalled());
+  });
+
+  it("writes the blocks that were not edited back as they were in the file", async () => {
+    const markdown = "Title\n=====\n\n|a|b|\n|-|-|\n|1|2|\n\nEdit here\n";
+    const { editor } = await create(markdown, false);
+    editor.editor.action((ctx) => {
+      const view = ctx.get(editorViewCtx);
+      const end = view.state.doc.content.size;
+      view.dispatch(view.state.tr.insertText(" now", end - 1));
+    });
+    expect(editor.getMarkdown()).toBe("Title\n=====\n\n|a|b|\n|-|-|\n|1|2|\n\nEdit here now\n");
   });
 
   it("applies the same safe import behavior to source-mode updates", async () => {
